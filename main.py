@@ -14,7 +14,6 @@ CORS(app)  # Allows your Chrome Extension to safely pass data to Python
 load_dotenv()
 # Initialize the Gemini Client
 client = genai.Client(api_key = os.getenv("API_KEY"))
-print(os.getenv("API_KEY"))
 
 SYSTEM_PROMPT = """
 # SYSTEM IDENTITY & OBJECTIVE
