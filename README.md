@@ -1,80 +1,84 @@
-# NOTIFY
+# Notify
 
-NOTIFY is an AI-powered notification filtering system for Google Chat that only alerts users for important workplace messages.
+## Overview
+
+Busy chat rooms bury the messages that need action. Notify watches Google Chat, asks Gemini whether each new message is critical, and raises a desktop notification only when it is. It is a prototype made of a Chrome extension and a local Python server.
 
 ## Features
 
-- Detects new Google Chat messages
-- Uses a carefully engineered AI prompt to classify message importance
-- Shows desktop notifications only for critical messages
-- Filters out routine and low-priority chats
-- Supports VIP sender prioritization
+- Content script that picks up the newest message in Google Chat
+- Local Flask server with a triage prompt: which intents count as critical, which count as routine, and a list of priority senders
+- Desktop notification with a title and short summary for critical messages
+- Each decision and its reason printed in the server console
 
-## Tech Stack
+## Technology stack
 
-- Python
-- FastAPI
-- Google Gemini API
-- Prompt Engineering
-- Chrome Extension
-- JavaScript
+Chrome extension (Manifest V3), JavaScript, Python, Flask, Gemini (`gemini-2.5-flash`) and `plyer` for notifications.
 
-## AI Prompting
+## Architecture
 
-The project relies on a detailed prompt engineering approach to guide Gemini into acting as a workplace message triage engine. Instead of generating conversational responses, the model follows strict instructions and returns structured JSON indicating whether a message is critical.
-
-## Project Structure
-
-```
-backend/
-extension/
+```mermaid
+flowchart LR
+    Chat[Google Chat page] --> CS[content.js]
+    CS -->|POST /triage| S[Flask server]
+    S --> G[Gemini]
+    G --> S
+    S -->|critical only| N[Desktop notification]
 ```
 
-## Setup
+Endpoints: `GET /ping` and `POST /triage` with `{"sender": "...", "message": "..."}`.
 
-1. Clone the repository.
+## Project structure
+
+```text
+manifest.json      extension definition
+content.js         reads the chat page and calls the server
+main.py            triage server and prompt
+requirements.txt
+```
+
+## Installation
+
+Needs Python 3.10 or later, Chrome and a Gemini API key.
 
 ```bash
 git clone https://github.com/Ru-04/Notifyy.git
-cd NOTIFY
-```
-
-2. Create a virtual environment.
-
-```bash
+cd Notifyy
 python -m venv .venv
-```
-
-3. Activate the virtual environment.
-
-**Windows**
-
-```bash
-.venv\Scripts\activate
-```
-
-4. Install dependencies.
-
-```bash
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-5. Create a `.env` file and add your Gemini API key.
+Create a `.env` file (git-ignored):
 
-```env
-GEMINI_API_KEY=your_api_key
+```text
+API_KEY=your_gemini_api_key
 ```
 
-6. Start the backend.
+## Running
 
 ```bash
-uvicorn main:app --reload
+python main.py                     # http://127.0.0.1:5000
 ```
 
-7. Load the Chrome extension.
+In Chrome, open `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked**, select the repository folder, and open Google Chat.
 
-- Open Chrome
-- Go to `chrome://extensions`
-- Enable **Developer mode**
-- Click **Load unpacked**
-- Select the `extension` folder
+## Testing
+
+The server starts and `/ping` responds. Gemini triage and the page reading have not been tested end to end.
+
+## Limitations
+
+- The extension sends every sender as "Unknown Sender", so the priority-sender rules never apply.
+- It finds messages by a Google Chat CSS class, which can change without notice.
+- Message text is sent to Google's Gemini API. Check that your workplace allows this.
+- The priority list is written into the prompt in `main.py`.
+
+## Future improvements
+
+- Read the sender's name from the page.
+- Move the priority list to a local configuration file.
+
+## Author
+
+GitHub: https://github.com/Ru-04
